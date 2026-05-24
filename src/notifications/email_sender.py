@@ -3,28 +3,27 @@ Email 發送器
 負責發送每日日報與即時交易通知。
 使用 Gmail SMTP（需設定 App Password）。
 """
-import os
 import smtplib
 import logging
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Optional
 
-from dotenv import load_dotenv
+from src.config.settings import Settings
 
-load_dotenv()
 logger = logging.getLogger(__name__)
 
 
 class EmailSender:
-    """Email 發送器（支援 HTML 格式）"""
+    """Email 發送器（支援 HTML 格式）支援 Streamlit Cloud secrets / 環境變數"""
 
     def __init__(self):
-        self.sender = os.environ.get("EMAIL_SENDER", "")
-        self.password = os.environ.get("EMAIL_PASSWORD", "")
-        self.recipient = os.environ.get("EMAIL_RECIPIENT", "")
-        self.smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
-        self.smtp_port = int(os.environ.get("SMTP_PORT", 587))
+        cfg = Settings.email_config()
+        self.sender    = cfg["sender"]
+        self.password  = cfg["password"]
+        self.recipient = cfg["recipient"]
+        self.smtp_host = cfg["smtp_host"]
+        self.smtp_port = cfg["smtp_port"]
 
     def _send(self, to: str, subject: str, html_body: str) -> bool:
         """實際發送 Email"""

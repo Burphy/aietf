@@ -14,11 +14,11 @@ from src.data.market_data import MarketData
 from src.data.nasdaq_top10 import NasdaqTop10
 from src.data.pe_ratio import PERatioCalculator
 from src.trading.strategy_loader import StrategyLoader
+from src.config.settings import find_repo_root
 
 logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
-HISTORY_DIR = BASE_DIR / "reports" / "history"
+HISTORY_DIR = find_repo_root() / "reports" / "history"
 
 
 class ReportGenerator:

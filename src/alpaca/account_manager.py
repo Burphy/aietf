@@ -1,45 +1,38 @@
 """
 多帳戶管理器
-從 accounts/accounts.json 讀取所有帳戶設定，統一管理 AlpacaClient 實例。
+從 accounts/accounts.json 讀取帳戶結構，憑證統一透過 Settings 取得。
+同時支援本機、GitHub Actions、Streamlit Cloud。
 """
 import json
-import os
 import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from .client import AlpacaClient
+from src.config.settings import Settings, find_repo_root
 
 logger = logging.getLogger(__name__)
-
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
 class AccountManager:
     """
     多帳戶管理器。
-    支援動態讀取帳戶設定，API Key 可從環境變數或 JSON 直接設定。
+    accounts.json 定義帳戶結構，API 憑證透過 Settings 取得（支援 st.secrets / env）。
     """
 
     def __init__(self, accounts_path: Optional[str] = None):
-        self.accounts_path = Path(accounts_path or BASE_DIR / "accounts" / "accounts.json")
+        repo_root = find_repo_root()
+        self.accounts_path = Path(accounts_path or repo_root / "accounts" / "accounts.json")
         self._accounts: Dict[str, dict] = {}
         self._load_accounts()
 
-    def _resolve_value(self, value: str) -> str:
-        """若值以 ${...} 格式，從環境變數取得"""
-        if isinstance(value, str) and value.startswith("${") and value.endswith("}"):
-            env_key = value[2:-1]
-            resolved = os.environ.get(env_key, "")
-            if not resolved:
-                logger.warning(f"環境變數 {env_key} 未設定")
-            return resolved
-        return value
-
     def _load_accounts(self):
-        """載入所有帳戶設定"""
+        """載入所有帳戶設定，憑證從 Settings 取得"""
         if not self.accounts_path.exists():
-            raise FileNotFoundError(f"帳戶設定檔不存在：{self.accounts_path}")
+            raise FileNotFoundError(
+                f"帳戶設定檔不存在：{self.accounts_path}\n"
+                f"請確認 accounts/accounts.json 存在於 repo 根目錄。"
+            )
 
         with open(self.accounts_path, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -49,10 +42,21 @@ class AccountManager:
                 continue
 
             account_id = account["account_id"]
-            api_key = self._resolve_value(account["api_key"])
-            secret_key = self._resolve_value(account["secret_key"])
-            paper = account.get("paper", True)
 
+            # 從 Settings 取得憑證（支援 st.secrets 與 env var）
+            creds = Settings.get_account_credentials(account_id)
+            api_key = creds.get("api_key", "")
+            secret_key = creds.get("secret_key", "")
+
+            if not api_key or not secret_key:
+                logger.warning(
+                    f"帳戶 {account_id} 缺少 API 憑證，跳過載入。\n"
+                    f"請在 Streamlit Secrets 或環境變數中設定："
+                    f"ALPACA_API_KEY_{account_id.upper()} / ALPACA_SECRET_KEY_{account_id.upper()}"
+                )
+                continue
+
+            paper = account.get("paper", True)
             self._accounts[account_id] = {
                 "config": account,
                 "client": AlpacaClient(
@@ -80,13 +84,11 @@ class AccountManager:
 
     def get_watchlist(self, account_id: str) -> dict:
         """取得帳戶的關注股清單（三大類別）"""
-        config = self.get_config(account_id)
-        return config.get("watchlist", {})
+        return self.get_config(account_id).get("watchlist", {})
 
     def get_account_info(self, account_id: str) -> dict:
         """取得帳戶即時資訊"""
-        client = self.get_client(account_id)
-        return client.get_account()
+        return self.get_client(account_id).get_account()
 
     def get_all_accounts_summary(self) -> List[dict]:
         """取得所有帳戶的摘要資訊"""

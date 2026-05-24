@@ -9,12 +9,13 @@ from pathlib import Path
 from typing import Dict, Optional
 
 import jsonschema
+from src.config.settings import find_repo_root
 
 logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
-STRATEGIES_DIR = BASE_DIR / "strategies"
-ACCOUNTS_DIR = BASE_DIR / "accounts"
+_REPO_ROOT = find_repo_root()
+STRATEGIES_DIR = _REPO_ROOT / "strategies"
+ACCOUNTS_DIR   = _REPO_ROOT / "accounts"
 
 
 class StrategyLoader:
