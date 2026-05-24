@@ -1,0 +1,71 @@
+name: Daily Report & Email
+
+on:
+  schedule:
+    # 每天 UTC 22:00 = 台灣時間 06:00
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+    inputs:
+      report_date:
+        description: '指定報告日期 (YYYY-MM-DD，留空為今日)'
+        required: false
+        default: ''
+
+jobs:
+  generate-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate daily reports (all accounts)
+        env:
+          ALPACA_API_KEY_BURPHY: ${{ secrets.ALPACA_API_KEY_BURPHY }}
+          ALPACA_SECRET_KEY_BURPHY: ${{ secrets.ALPACA_SECRET_KEY_BURPHY }}
+          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECIPIENT: ${{ secrets.EMAIL_RECIPIENT }}
+        run: |
+          python -c "
+          import sys, os
+          from datetime import date
+          sys.path.insert(0, '.')
+
+          report_date_str = os.environ.get('REPORT_DATE_INPUT', '')
+          report_date = None
+          if report_date_str:
+              from datetime import datetime
+              report_date = datetime.strptime(report_date_str, '%Y-%m-%d').date()
+
+          from src.reports.models.report_generator import ReportGenerator
+          from src.notifications.email_sender import EmailSender
+
+          rg = ReportGenerator()
+          sender = EmailSender()
+          reports = rg.generate_all_accounts(report_date=report_date)
+
+          for report in reports:
+              ok = sender.send_daily_report(report)
+              print(f\"帳戶: {report['account_id']} | Email 發送: {'成功' if ok else '失敗'}\")
+          "
+        env:
+          REPORT_DATE_INPUT: ${{ github.event.inputs.report_date }}
+
+      - name: Commit report history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add reports/history/
+          git diff --staged --quiet || git commit -m "chore: add daily report $(date +%Y-%m-%d)"
+          git push

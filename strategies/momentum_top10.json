@@ -1,0 +1,35 @@
+{
+  "strategy_id": "momentum_top10",
+  "strategy_name": "NASDAQ 動能前十策略",
+  "version": "1.0.0",
+  "description": "每日買入 NASDAQ 市值前十檔股票，各佔總資金 10%，只買整數股，新資金或每月初再平衡",
+  "universe": "NASDAQ_TOP10_MARKET_CAP",
+  "allocation_per_stock": 0.10,
+  "max_positions": 10,
+  "buy_whole_shares_only": true,
+  "rebalance_triggers": ["monthly_first_day", "new_funds_detected"],
+  "entry_rules": [
+    {
+      "indicator": "market_cap_rank",
+      "operator": "<=",
+      "value": 10
+    }
+  ],
+  "exit_rules": [
+    {
+      "indicator": "market_cap_rank",
+      "operator": ">",
+      "value": 10
+    }
+  ],
+  "risk_management": {
+    "stop_loss_pct": null,
+    "take_profit_pct": null,
+    "max_drawdown_alert_pct": 15
+  },
+  "notifications": {
+    "on_trade": true,
+    "daily_report": true,
+    "report_time": "06:00"
+  }
+}

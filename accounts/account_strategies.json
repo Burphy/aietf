@@ -1,0 +1,10 @@
+{
+  "mappings": [
+    {
+      "account_id": "burphy_paper",
+      "strategy_id": "momentum_top10",
+      "enabled": true,
+      "assigned_at": "2025-05-24T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+name: Daily Trading Execution
+
+on:
+  schedule:
+    # 每個交易日 美東 09:35（UTC 14:35）開盤 5 分鐘後執行
+    - cron: '35 14 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      force_rebalance:
+        description: '強制再平衡 (true/false)'
+        required: false
+        default: 'false'
+
+jobs:
+  execute-trading:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run trading engine (all accounts)
+        env:
+          ALPACA_API_KEY_BURPHY: ${{ secrets.ALPACA_API_KEY_BURPHY }}
+          ALPACA_SECRET_KEY_BURPHY: ${{ secrets.ALPACA_SECRET_KEY_BURPHY }}
+          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECIPIENT: ${{ secrets.EMAIL_RECIPIENT }}
+        run: |
+          python -c "
+          import os, sys
+          sys.path.insert(0, '.')
+          force = os.environ.get('FORCE_REBALANCE', 'false').lower() == 'true'
+          from src.trading.engine import TradingEngine
+          engine = TradingEngine()
+          results = engine.run_all_accounts(force_rebalance=force)
+          for r in results:
+              print(f\"帳戶: {r.get('account_id')} | 狀態: {r.get('status')} | 交易筆數: {len(r.get('trades', []))}\")
+          "
+        env:
+          FORCE_REBALANCE: ${{ github.event.inputs.force_rebalance }}
+
+      - name: Upload trade logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trade-logs-${{ github.run_id }}
+          path: reports/
+          retention-days: 30

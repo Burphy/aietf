@@ -1,0 +1,19 @@
+{
+  "accounts": [
+    {
+      "account_id": "burphy_paper",
+      "name": "Burphy Paper Trading",
+      "api_key": "${ALPACA_API_KEY_BURPHY}",
+      "secret_key": "${ALPACA_SECRET_KEY_BURPHY}",
+      "paper": true,
+      "base_url": "https://paper-api.alpaca.markets/v2",
+      "email_recipient": "${EMAIL_RECIPIENT}",
+      "active": true,
+      "watchlist": {
+        "科技股": ["TSLA", "AMD", "NVDA", "META", "GOOGL"],
+        "醫療股": ["JNJ", "PFE", "ABBV", "MRK", "UNH"],
+        "能源股": ["XOM", "CVX", "COP", "SLB", "EOG"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TradingStrategy",
+  "type": "object",
+  "required": ["strategy_id", "strategy_name", "universe", "allocation_per_stock", "max_positions", "entry_rules", "exit_rules"],
+  "properties": {
+    "strategy_id":        { "type": "string" },
+    "strategy_name":      { "type": "string" },
+    "version":            { "type": "string" },
+    "description":        { "type": "string" },
+    "universe":           { "type": "string", "enum": ["NASDAQ_TOP10_MARKET_CAP", "CUSTOM_LIST", "SP500_TOP10"] },
+    "custom_symbols":     { "type": "array", "items": { "type": "string" } },
+    "allocation_per_stock": { "type": "number", "minimum": 0.01, "maximum": 1.0 },
+    "max_positions":      { "type": "integer", "minimum": 1, "maximum": 50 },
+    "buy_whole_shares_only": { "type": "boolean" },
+    "rebalance_triggers": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["monthly_first_day", "new_funds_detected", "weekly_monday"] }
+    },
+    "entry_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["indicator", "operator", "value"],
+        "properties": {
+          "indicator": { "type": "string" },
+          "operator":  { "type": "string", "enum": ["<=", ">=", "<", ">", "==", "!="] },
+          "value":     {}
+        }
+      }
+    },
+    "exit_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["indicator", "operator", "value"],
+        "properties": {
+          "indicator": { "type": "string" },
+          "operator":  { "type": "string" },
+          "value":     {}
+        }
+      }
+    },
+    "risk_management": {
+      "type": "object",
+      "properties": {
+        "stop_loss_pct":        { "type": ["number", "null"] },
+        "take_profit_pct":      { "type": ["number", "null"] },
+        "max_drawdown_alert_pct": { "type": "number" }
+      }
+    },
+    "notifications": {
+      "type": "object",
+      "properties": {
+        "on_trade":     { "type": "boolean" },
+        "daily_report": { "type": "boolean" },
+        "report_time":  { "type": "string" }
+      }
+    }
+  }
+}

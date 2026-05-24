@@ -1,0 +1,13 @@
+alpaca-py>=0.13.0
+yfinance>=0.2.28
+streamlit>=1.28.0
+plotly>=5.17.0
+pandas>=2.0.0
+numpy>=1.24.0
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+jsonschema>=4.19.0
+jinja2>=3.1.2
+pytest>=7.4.0
+pytest-mock>=3.11.0
+requests>=2.31.0
